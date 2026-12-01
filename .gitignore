@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.next-dev/
+.next-e2e/
+out/
+test-results/
+playwright-report/
+.env
+.env*.local
+.vercel
+.netlify
+*.tsbuildinfo
+.DS_Store

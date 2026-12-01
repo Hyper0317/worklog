@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WorkLog 托管可达性自测</title>
+<style>
+  body{font-family:system-ui,"Microsoft YaHei",sans-serif;max-width:560px;margin:24px auto;padding:0 16px;color:#222}
+  h1{font-size:18px}
+  button{font-size:16px;padding:10px 20px;margin:8px 0 16px}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eee;font-size:14px}
+  .ok{color:#0a7f32;font-weight:600}
+  .bad{color:#c62828;font-weight:600}
+  .wait{color:#888}
+  .url{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#666;word-break:break-all}
+  .note{font-size:12px;color:#888;margin-top:20px;line-height:1.6}
+</style>
+</head>
+<body>
+<h1>WorkLog 托管可达性自测</h1>
+<p style="font-size:13px;color:#555">在<strong>公司 WiFi</strong>和<strong>手机流量</strong>下分别用浏览器打开本文件，点测试，把结果截图即可。能返回任意 HTTP 响应（含 401/404）都算"可达"。</p>
+<button onclick="run()">开始测试</button>
+<div id="out"></div>
+<p class="note">说明：Supabase 是数据库和照片存储；netlify.app 是备选前端托管（2026-11-30 在当前网络实测可达）；vercel.app / pages.dev / render.com 在当前网络被阻断，列作对照。</p>
+<script>
+const TARGETS = [
+  ["Supabase 数据库（WorkLog 新加坡）", "https://iawepcvcqwvbfcfzvsme.supabase.co/auth/v1/health"],
+  ["Supabase Storage（照片）", "https://iawepcvcqwvbfcfzvsme.supabase.co/storage/v1/bucket"],
+  ["Netlify 前端托管", "https://wl-probe-nonexistent-9k2x.netlify.app"],
+  ["Vercel 部署域名（对照）", "https://wl-nonexistent-probe-9k2x.vercel.app"],
+];
+async function probe(url){
+  const ctrl = new AbortController();
+  const t = setTimeout(()=>ctrl.abort(), 8000);
+  const start = performance.now();
+  try {
+    await fetch(url, {mode:"no-cors", signal:ctrl.signal, cache:"no-store"});
+    return {ok:true, ms:Math.round(performance.now()-start)};
+  } catch(e){
+    return {ok:false, ms:Math.round(performance.now()-start), err:String(e)};
+  } finally { clearTimeout(t); }
+}
+async function run(){
+  const out = document.getElementById("out");
+  out.innerHTML = TARGETS.map(([n,u])=>`<div class="row"><div><div>${n}</div><div class="url">${u}</div></div><span class="wait">测试中…</span></div>`).join("");
+  const rows = out.querySelectorAll(".row");
+  for(let i=0;i<TARGETS.length;i++){
+    const r = await probe(TARGETS[i][1]);
+    const span = rows[i].querySelector("span");
+    span.className = r.ok ? "ok" : "bad";
+    span.textContent = r.ok ? `可达（${r.ms}ms）` : `不可达（${r.ms}ms）`;
+  }
+}
+</script>
+</body>
+</html>

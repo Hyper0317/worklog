@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.env
+.env.local
+.vercel
+.netlify
+next-env.d.ts
+*.tsbuildinfo
+tests/e2e/.auth/user.json
+.next-e2e/
