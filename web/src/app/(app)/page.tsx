@@ -50,7 +50,7 @@ export default async function DashboardPage() {
       supabase
         .from("wl_work_records")
         .select(
-          "id, display_id, work_date, project_name, status, highlight_level, wl_workstreams(code, name, department)",
+          "id, display_id, work_date, project_name, status, highlight_level, wl_workstreams!inner(code, name, department)",
         )
         .is("archived_at", null)
         .order("created_at", { ascending: false })

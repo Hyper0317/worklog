@@ -25,6 +25,13 @@ test("时间线搜索、详情、照片上传、删除与撤销", async ({ page 
   await page.keyboard.press("Enter");
   await expect(page.getByText(name).first()).toBeVisible();
 
+  // 部门/编号筛选（嵌入字段筛选映射为主线 id）
+  await page.getByLabel("部门筛选").selectOption("POP");
+  await expect(page.getByText(name)).toHaveCount(0);
+  await page.getByLabel("部门筛选").selectOption("体系管理");
+  await expect(page.getByText(name).first()).toBeVisible();
+  await page.getByLabel("部门筛选").selectOption("");
+
   // 打开详情
   await page.getByText(name).first().click();
   const aside = page.locator(".fixed.inset-0 aside");

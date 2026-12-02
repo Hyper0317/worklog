@@ -75,7 +75,7 @@ export default function RecordsView() {
       const [from, to] = rangeBounds(range);
       let query = supabase
         .from("wl_work_records")
-        .select("*, wl_workstreams(code,name,department,id_code)")
+        .select("*, wl_workstreams!inner(code,name,department,id_code)")
         .is("archived_at", null)
         .order("work_date", { ascending: false })
         .order("id", { ascending: false })
@@ -87,8 +87,22 @@ export default function RecordsView() {
       if (level === "core") query = query.eq("highlight_level", "核心成果");
       if (level === "key")
         query = query.in("highlight_level", ["重点", "核心成果"]);
-      if (dept) query = query.eq("wl_workstreams.department", dept);
-      if (code) query = query.eq("wl_workstreams.code", code);
+      // 部门/编号筛选：本地映射为主线 id 集合（7 条固定主线，PostgREST 嵌入字段不支持直接 WHERE）
+      const wsIds = workstreams
+        .filter(
+          (w) =>
+            (!dept || w.department === dept) && (!code || w.code === code),
+        )
+        .map((w) => w.id);
+      if (dept || code) {
+        if (wsIds.length === 0) {
+          setRows([]);
+          setHasMore(false);
+          setLoading(false);
+          return;
+        }
+        query = query.in("workstream_id", wsIds);
+      }
       if (q.trim()) {
         const pat = `%${q.trim()}%`;
         query = query.or(
@@ -115,7 +129,7 @@ export default function RecordsView() {
       setCursor(last ? { work_date: last.work_date, id: last.id } : null);
       setHasMore(nextHasMore);
     },
-    [supabase, range, status, level, dept, code, q, cursor],
+    [supabase, range, status, level, dept, code, q, cursor, workstreams],
   );
 
   useEffect(() => {
@@ -176,6 +190,7 @@ export default function RecordsView() {
           ))}
         </div>
         <select
+          aria-label="部门筛选"
           className={selectCls}
           value={dept}
           onChange={(e) => setParam("dept", e.target.value)}
