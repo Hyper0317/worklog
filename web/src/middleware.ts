@@ -29,9 +29,16 @@ export async function middleware(request: NextRequest) {
     },
   );
 
+  // 与原生 App 一致：优先信任 cookie 内未过期的 JWT（本地校验，不发跨境请求）；
+  // 仅在会话缺失/临近过期时才走网络 getUser（顺带刷新令牌）
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+  let user = session?.user ?? null;
+  if (!user) {
+    const res = await supabase.auth.getUser();
+    user = res.data.user;
+  }
 
   const { pathname } = request.nextUrl;
   const isPublic = PUBLIC_PATHS.some(

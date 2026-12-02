@@ -1,31 +1,38 @@
-import { createClient } from "@/lib/supabase/server";
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { todayBeijing } from "@/lib/domain/dates";
 import { currentMonth, isoWeekRange } from "@/lib/domain/periods";
 import { monthRange } from "@/lib/domain/dates";
 import { inclusiveMonthEnd, type Stats } from "@/lib/db/stats";
-import Link from "next/link";
 
-export const dynamic = "force-dynamic";
+type Recent = {
+  id: string;
+  display_id: string;
+  work_date: string;
+  project_name: string;
+  status: string;
+  highlight_level: string;
+};
 
-function Card({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="text-sm text-slate-500">{label}</div>
-      <div className="mt-1 text-2xl font-semibold">{value}</div>
-    </div>
-  );
-}
-
-export default async function DashboardPage() {
-  const supabase = await createClient();
+export default function DashboardPage() {
+  const supabase = createClient();
   const today = todayBeijing();
-  const [weekStart, weekEnd] = isoWeekRange(today);
+  const [weekStart, weekEnd] = useMemo(() => isoWeekRange(today), [today]);
   const month = currentMonth();
   const [monthFirst] = monthRange(month);
   const monthLast = inclusiveMonthEnd(monthFirst);
 
-  const [todayCount, weekMeetings, statsRes, importRes, recentRes] =
-    await Promise.all([
+  const [todayCount, setTodayCount] = useState<number | null>(null);
+  const [weekMeet, setWeekMeet] = useState<{ count: number; minutes: number } | null>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [imported, setImported] = useState<boolean | null>(null);
+  const [recent, setRecent] = useState<Recent[]>([]);
+
+  useEffect(() => {
+    void Promise.all([
       supabase
         .from("wl_work_records")
         .select("id", { count: "exact", head: true })
@@ -37,10 +44,7 @@ export default async function DashboardPage() {
         .gte("meeting_date", weekStart)
         .lte("meeting_date", weekEnd)
         .is("archived_at", null),
-      supabase.rpc("fn_wl_get_stats", {
-        p_from: monthFirst,
-        p_to: monthLast,
-      }),
+      supabase.rpc("fn_wl_get_stats", { p_from: monthFirst, p_to: monthLast }),
       supabase
         .from("wl_meeting_imports")
         .select("id")
@@ -49,36 +53,40 @@ export default async function DashboardPage() {
         .limit(1),
       supabase
         .from("wl_work_records")
-        .select(
-          "id, display_id, work_date, project_name, status, highlight_level, wl_workstreams!inner(code, name, department)",
-        )
+        .select("id,display_id,work_date,project_name,status,highlight_level")
         .is("archived_at", null)
         .order("created_at", { ascending: false })
         .limit(5),
-    ]);
-
-  if (statsRes.error) throw new Error(statsRes.error.message);
-  const stats = statsRes.data as Stats;
-  const weekMinutes =
-    weekMeetings.data?.reduce((s, m) => s + (m.duration_minutes ?? 0), 0) ?? 0;
-  const recent = recentRes.data ?? [];
+    ]).then(([t, w, s, i, r]) => {
+      setTodayCount(t.count ?? 0);
+      setWeekMeet({
+        count: w.count ?? 0,
+        minutes: (w.data ?? []).reduce((sum, m) => sum + (m.duration_minutes ?? 0), 0),
+      });
+      setStats(s.data as Stats);
+      setImported((i.data?.length ?? 0) > 0);
+      setRecent((r.data ?? []) as Recent[]);
+    });
+  }, [supabase, today, weekStart, weekEnd, monthFirst, monthLast]);
 
   return (
     <div className="space-y-6">
       <h1 className="text-lg font-semibold">工作台</h1>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Card label="今日工作记录" value={todayCount.count ?? 0} />
+        <Card label="今日工作记录" value={todayCount} />
         <Card
           label="本周会议"
-          value={`${weekMeetings.count ?? 0} 场 / ${(weekMinutes / 60).toFixed(1)} 小时`}
+          value={weekMeet ? `${weekMeet.count} 场 / ${(weekMeet.minutes / 60).toFixed(1)} 小时` : null}
         />
-        <Card label="本月重点成果（含核心）" value={stats.highlight_key} />
-        <Card label="本月核心成果" value={stats.highlight_core} />
+        <Card label="本月重点成果（含核心）" value={stats?.highlight_key ?? null} />
+        <Card label="本月核心成果" value={stats?.highlight_core ?? null} />
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
-        {importRes.data && importRes.data.length > 0 ? (
+        {imported === null ? (
+          <span className="text-slate-400">加载中…</span>
+        ) : imported ? (
           <span className="text-emerald-700">本月会议数据已导入</span>
         ) : (
           <span className="text-slate-500">
@@ -102,9 +110,7 @@ export default async function DashboardPage() {
               className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm"
             >
               <div className="min-w-0">
-                <span className="font-mono text-xs text-slate-500">
-                  {r.display_id}
-                </span>
+                <span className="font-mono text-xs text-slate-500">{r.display_id}</span>
                 <span className="ml-2 truncate">{r.project_name}</span>
               </div>
               <div className="flex shrink-0 items-center gap-2 text-xs text-slate-500">
@@ -119,6 +125,15 @@ export default async function DashboardPage() {
           ))}
         </div>
       </section>
+    </div>
+  );
+}
+
+function Card({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <div className="text-sm text-slate-500">{label}</div>
+      <div className="mt-1 text-2xl font-semibold">{value ?? <span className="text-slate-300">–</span>}</div>
     </div>
   );
 }
