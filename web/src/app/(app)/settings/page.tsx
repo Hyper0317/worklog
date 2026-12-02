@@ -1,16 +1,16 @@
-import { getCurrentUser } from "@/lib/supabase/server";
+import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const user = await getCurrentUser();
+  const email = (await headers()).get("x-wl-user-email") ?? "";
 
   return (
     <div className="max-w-xl space-y-5">
       <h1 className="text-lg font-semibold">设置</h1>
       <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-sm">
         <h2 className="font-medium">账号</h2>
-        <p className="text-slate-600">登录邮箱：{user?.email}</p>
+        <p className="text-slate-600">登录邮箱：{email}</p>
         <p className="text-xs text-slate-400">
           单账号系统，不支持自助注册和找回密码；如需重置密码请联系系统维护人。
         </p>

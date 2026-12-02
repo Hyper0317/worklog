@@ -49,6 +49,10 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // 把鉴权结果传给 RSC，避免 layout 再发一次跨境 getUser 请求
+  if (user) {
+    response.headers.set("x-wl-user-email", user.email ?? "");
+  }
   return response;
 }
 
