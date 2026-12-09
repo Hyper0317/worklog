@@ -32,6 +32,7 @@ try {
 
   Write-Host "Published: https://hyper0317.github.io/worklog/"
 } finally {
+  Set-Location -LiteralPath $repo
   if (Test-Path -LiteralPath $temp) {
     $resolvedTemp = (Resolve-Path -LiteralPath $temp).Path
     $resolvedSystemTemp = (Resolve-Path -LiteralPath $env:TEMP).Path
