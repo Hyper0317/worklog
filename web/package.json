@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e:static": "playwright test -c playwright.static.config.ts"
+    "test:e2e:static": "playwright test -c playwright.static.config.ts",
+    "test:e2e:pages": "playwright test -c playwright.pages.config.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
