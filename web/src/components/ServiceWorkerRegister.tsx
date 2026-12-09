@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { withBasePath } from "@/lib/basePath";
 
 export default function ServiceWorkerRegister() {
   useEffect(() => {
@@ -8,7 +9,7 @@ export default function ServiceWorkerRegister() {
     if (process.env.NODE_ENV !== "production") return;
     if (!("serviceWorker" in navigator)) return;
     const onLoad = () => {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
+      navigator.serviceWorker.register(withBasePath("/sw.js")).catch(() => {
         /* 注册失败不影响使用 */
       });
     };

@@ -11,3 +11,4 @@ playwright-report/
 .netlify
 *.tsbuildinfo
 .DS_Store
+web/migrate-tencent-doc.cjs

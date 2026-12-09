@@ -2,18 +2,19 @@ import { defineConfig } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 // Playwright 不自动加载 .env.local
-try {
-  for (const line of readFileSync(".env.local", "utf8").split(/\r?\n/)) {
-    const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
-    if (m && m[1] && !process.env[m[1]]) process.env[m[1]] = m[2];
+for (const file of [".env.local", ".env.e2e.local"]) {
+  try {
+    for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
+      const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
+      if (match?.[1] && !process.env[match[1]]) process.env[match[1]] = match[2];
+    }
+  } catch {
+    // 本地环境文件可选
   }
-} catch {
-  /* .env.local 可选 */
 }
-process.env.WL_SERVICE_KEY ??= readFileSync(
-  "D:/claude/.secrets/wl-service-key.txt",
-  "utf8",
-).trim();
+if (!process.env.WL_SERVICE_KEY && process.env.WL_SERVICE_KEY_FILE) {
+  process.env.WL_SERVICE_KEY = readFileSync(process.env.WL_SERVICE_KEY_FILE, "utf8").trim();
+}
 
 export default defineConfig({
   testDir: "./tests/e2e",

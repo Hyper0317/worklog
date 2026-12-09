@@ -1,5 +1,5 @@
-// WorkLog Service Worker（v1：运行时缓存同源静态资源与页面，永不缓存跨域 Supabase 流量）
-const CACHE = "worklog-v1";
+// WorkLog Service Worker（v2：支持 GitHub Pages 子路径，且不缓存跨域 Supabase 流量）
+const CACHE = "worklog-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -18,7 +18,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // Supabase/Auth/Storage 全部 networkOnly
-  if (url.pathname.startsWith("/robots")) return;
+  if (url.pathname.endsWith("/robots.txt")) return;
 
   event.respondWith(
     (async () => {

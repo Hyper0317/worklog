@@ -1,13 +1,22 @@
 // 月度会议导入解析器（规格 6.3、技术协议 02 第 6 章）
 // 纯函数，浏览器与 Node 均可运行；全部错误行进 errors，绝不静默丢弃。
 
+export type L2Category = {
+  id: string;
+  name: string;
+  code: string | null;
+  l1Name: string;
+};
+
 export type Department = "体系管理" | "POP" | "跨部门";
 
 export type ParsedValid = {
   rowNo: number;
   meeting_date: string; // YYYY-MM-DD
   meeting_name: string;
-  department: Department;
+  category: string; // 提交给 RPC 的规范值（二级 code 或名称）
+  categoryName: string;
+  l1Name: string;
   duration_minutes: number;
 };
 
@@ -35,7 +44,7 @@ const DEPT_MAP: Record<string, Department> = {
 const HEADER_HINTS = {
   date: ["日期", "时间", "会议日期"],
   name: ["会议名称", "名称", "会议", "议题"],
-  dept: ["归属部门", "部门", "组织部门"],
+  dept: ["归属部门", "二级分类", "分类", "部门", "组织部门"],
   dur: ["会议时长", "时长", "历时", "时间长度"],
 };
 
@@ -200,6 +209,24 @@ export function normalizeDepartment(raw: string): Department {
   return d;
 }
 
+// 按用户当前二级分类解析：优先 code（忽略大小写/空格），其次名称精确匹配
+export function resolveCategory(
+  raw: string,
+  categories: L2Category[],
+): L2Category {
+  const key = raw.replace(/\s+/g, "").toLowerCase();
+  if (!key) throw new Error("二级分类为空");
+  const byCode = categories.find((c) => c.code && c.code.toLowerCase() === key);
+  if (byCode) return byCode;
+  const byName = categories.find((c) => c.name.trim() === raw.trim());
+  if (byName) return byName;
+  // 只写了一级名称（体系/POP/其他）给出更明确提示
+  if (["体系", "体系管理", "pop", "其他", "跨部门"].includes(key)) {
+    throw new Error(`请写具体二级分类（如 1.1/SEMI认证），不能只写一级：${raw}`);
+  }
+  throw new Error(`无法识别的二级分类：${raw}（可填编码如 1.1 或二级名称）`);
+}
+
 function monthBounds(yyyymm: string): [string, string] {
   const [y, mo] = yyyymm.split("-").map(Number) as [number, number];
   const first = new Date(Date.UTC(y, mo - 1, 1));
@@ -207,7 +234,11 @@ function monthBounds(yyyymm: string): [string, string] {
   return [first.toISOString().slice(0, 10), afterLast.toISOString().slice(0, 10)];
 }
 
-export function parseMatrix(rows: string[][], targetMonth: string): ParseResult {
+export function parseMatrix(
+  rows: string[][],
+  targetMonth: string,
+  categories: L2Category[],
+): ParseResult {
   const result: ParseResult = { valid: [], errors: [], skippedNonData: 0 };
   if (rows.length === 0) return result;
 
@@ -238,10 +269,14 @@ export function parseMatrix(rows: string[][], targetMonth: string): ParseResult 
       if (date < firstDay || date >= afterLast) {
         throw new Error(`日期不在 ${targetMonth} 内：${date}`);
       }
-      const department = normalizeDepartment(rawDept);
+      const cat = resolveCategory(rawDept, categories);
       const duration = parseDuration(rawDur);
       if (duration <= 0) throw new Error("时长必须大于 0");
-      result.valid.push({ rowNo, meeting_date: date, meeting_name: name, department, duration_minutes: duration });
+      result.valid.push({
+        rowNo, meeting_date: date, meeting_name: name,
+        category: cat.code ?? cat.name, categoryName: cat.name, l1Name: cat.l1Name,
+        duration_minutes: duration,
+      });
     } catch (e) {
       result.errors.push({
         rowNo,
@@ -253,21 +288,20 @@ export function parseMatrix(rows: string[][], targetMonth: string): ParseResult 
   return result;
 }
 
-export function summarize(parsed: ParseResult) {  const byDept: Record<Department, { count: number; minutes: number }> = {
-    体系管理: { count: 0, minutes: 0 },
-    POP: { count: 0, minutes: 0 },
-    跨部门: { count: 0, minutes: 0 },
-  };
+export function summarize(parsed: ParseResult) {
+  const byL1 = new Map<string, { count: number; minutes: number }>();
   for (const v of parsed.valid) {
-    byDept[v.department].count++;
-    byDept[v.department].minutes += v.duration_minutes;
+    const cur = byL1.get(v.l1Name) ?? { count: 0, minutes: 0 };
+    cur.count++;
+    cur.minutes += v.duration_minutes;
+    byL1.set(v.l1Name, cur);
   }
   return {
     totalRows: parsed.valid.length,
     totalMinutes: parsed.valid.reduce((s, v) => s + v.duration_minutes, 0),
     errorRows: parsed.errors.length,
     skipped: parsed.skippedNonData,
-    byDepartment: byDept,
+    byL1: [...byL1.entries()].map(([name, v]) => ({ name, ...v })),
   };
 }
 

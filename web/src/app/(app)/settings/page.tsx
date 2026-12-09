@@ -1,28 +1,30 @@
-import { headers } from "next/headers";
+"use client";
 
-export const dynamic = "force-dynamic";
+import CategoryManager from "@/components/settings/CategoryManager";
+import { useAuthEmail } from "@/components/auth/AuthProvider";
 
-export default async function SettingsPage() {
-  const email = (await headers()).get("x-wl-user-email") ?? "";
+export default function SettingsPage() {
+  const email = useAuthEmail();
 
   return (
-    <div className="max-w-xl space-y-5">
-      <h1 className="text-lg font-semibold">设置</h1>
-      <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-sm">
+    <div className="max-w-2xl space-y-5">
+      <h1 className="text-[22px] font-bold tracking-[-0.4px]">设置</h1>
+      <section className="space-y-2 wl-card-panel p-5 text-sm">
         <h2 className="font-medium">账号</h2>
-        <p className="text-slate-600">登录邮箱：{email}</p>
-        <p className="text-xs text-slate-400">
+        <p className="text-ink-secondary">登录邮箱：{email}</p>
+        <p className="text-xs text-ink-light">
           单账号系统，不支持自助注册和找回密码；如需重置密码请联系系统维护人。
         </p>
       </section>
-      <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-sm">
-        <h2 className="font-medium">数据</h2>
-        <p className="text-slate-600">
-          数据存储于独立 Supabase 项目（Singapore），照片为私有桶，通过短期签名链接访问。
-        </p>
-        <p className="text-xs text-slate-400">
-          建议每月在「同步导出」页导出一次 ZIP 作为本地备份；删除记录会同时删除其照片。
-        </p>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-sm font-medium">分类管理</h2>
+          <p className="text-xs text-ink-light">
+            一级：体系 / POP / 其他；二级挂在一级下，可带汇报编码（如 1.1）。
+          </p>
+        </div>
+        <CategoryManager />
       </section>
     </div>
   );

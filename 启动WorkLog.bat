@@ -1,22 +1,15 @@
 @echo off
 chcp 65001 >nul
-title WorkLog
-cd /d "%~dp0web"
 
-echo 正在检查生产构建...
-if not exist ".next\BUILD_ID" (
-  echo 首次启动，正在构建（约 30 秒，之后无需再构建）...
-  set NEXT_TELEMETRY_DISABLED=1
-  call npm run build
-  if errorlevel 1 (
-    echo 构建失败，请把本窗口信息发给开发者
-    pause
-    exit /b 1
+powershell.exe -NoProfile -Command "try { $r = Invoke-WebRequest -Uri 'http://localhost:3101/login' -UseBasicParsing -TimeoutSec 2; exit $(if ($r.StatusCode -eq 200) { 0 } else { 1 }) } catch { exit 1 }"
+if errorlevel 1 (
+  schtasks.exe /Run /TN "WorkLog Server" >nul 2>&1
+  for /L %%i in (1,1,60) do (
+    timeout.exe /t 1 /nobreak >nul
+    powershell.exe -NoProfile -Command "try { $r = Invoke-WebRequest -Uri 'http://localhost:3101/login' -UseBasicParsing -TimeoutSec 2; if ($r.StatusCode -eq 200) { exit 0 } else { exit 1 } } catch { exit 1 }"
+    if not errorlevel 1 goto ready
   )
 )
 
-echo 启动 WorkLog...
-start "" http://localhost:3101/login
-set NEXT_TELEMETRY_DISABLED=1
-call npx next start -p 3101
-pause
+:ready
+start "" "http://localhost:3101/login"

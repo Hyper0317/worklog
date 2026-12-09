@@ -5,7 +5,7 @@ test("会议粘贴导入：预览→追加→撤销批次", async ({ page }) => 
   await page.waitForLoadState("networkidle");
   await page.locator('input[type="month"]').fill("2026-11");
   await page.locator("textarea").fill(
-    "2026-11-03\t体系例会\t体系管理\t90\n11月5日\tPOP评审\tPOP\t1:30",
+    "2026-11-03\t体系例会\tSEMI认证\t90\n11月5日\tPOP评审\tPOP\t1:30",
   );
   await page.getByRole("button", { name: "解析预览" }).click();
   await expect(page.getByText("有效行").locator("..")).toContainText("2");
@@ -16,7 +16,7 @@ test("会议粘贴导入：预览→追加→撤销批次", async ({ page }) => 
 
   // 重复导入：2 行全部跳过
   await page.locator("textarea").fill(
-    "2026-11-03\t体系例会\t体系管理\t90\n11月5日\tPOP评审\tPOP\t1:30",
+    "2026-11-03\t体系例会\tSEMI认证\t90\n11月5日\tPOP评审\tPOP\t1:30",
   );
   await page.getByRole("button", { name: "解析预览" }).click();
   await page.getByRole("button", { name: "确认导入" }).click();
@@ -33,8 +33,8 @@ test("错误行阻止导入", async ({ page }) => {
   await page.goto("/meetings");
   await page.waitForLoadState("networkidle");
   await page.locator('input[type="month"]').fill("2026-11");
-  await page.locator("textarea").fill("2026-11-03\t坏部门\t品质二部\t30");
+  await page.locator("textarea").fill("2026-11-03\t坏分类\t品质二部\t30");
   await page.getByRole("button", { name: "解析预览" }).click();
-  await expect(page.getByText(/无法识别的部门/)).toBeVisible();
+  await expect(page.getByText(/无法识别的二级分类/)).toBeVisible();
   await expect(page.getByRole("button", { name: "确认导入" })).toBeDisabled();
 });

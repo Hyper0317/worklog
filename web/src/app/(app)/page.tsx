@@ -7,6 +7,7 @@ import { todayBeijing } from "@/lib/domain/dates";
 import { currentMonth, isoWeekRange } from "@/lib/domain/periods";
 import { monthRange } from "@/lib/domain/dates";
 import { inclusiveMonthEnd, type Stats } from "@/lib/db/stats";
+import { Icon } from "@/components/Icon";
 
 type Recent = {
   id: string;
@@ -53,7 +54,7 @@ export default function DashboardPage() {
         .limit(1),
       supabase
         .from("wl_work_records")
-        .select("id,display_id,work_date,project_name,status,highlight_level")
+        .select("id,display_id,work_date,project_name,status,highlight_level,category_id")
         .is("archived_at", null)
         .order("created_at", { ascending: false })
         .limit(5),
@@ -71,7 +72,18 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-lg font-semibold">工作台</h1>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-[-0.4px]">工作台</h1>
+          <p className="mt-0.5 text-[13px] text-ink-secondary">{today}</p>
+        </div>
+        <button
+          onClick={() => window.dispatchEvent(new CustomEvent("wl:new-work"))}
+          className="wl-btn-primary"
+        >
+          <Icon name="plus" size={16} /> 新建工作
+        </button>
+      </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Card label="今日工作记录" value={todayCount} />
@@ -79,19 +91,22 @@ export default function DashboardPage() {
           label="本周会议"
           value={weekMeet ? `${weekMeet.count} 场 / ${(weekMeet.minutes / 60).toFixed(1)} 小时` : null}
         />
-        <Card label="本月重点成果（含核心）" value={stats?.highlight_key ?? null} />
+        <Card label="本月重点成果" value={stats?.highlight_key ?? null} />
         <Card label="本月核心成果" value={stats?.highlight_core ?? null} />
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
+      <div className="wl-card-panel px-5 py-4 text-sm">
         {imported === null ? (
-          <span className="text-slate-400">加载中…</span>
+          <span className="text-ink-light">加载中…</span>
         ) : imported ? (
-          <span className="text-emerald-700">本月会议数据已导入</span>
+          <span className="flex items-center gap-2 text-success">
+            <span className="h-2 w-2 rounded-full bg-success" />
+            本月会议数据已导入
+          </span>
         ) : (
-          <span className="text-slate-500">
+          <span className="text-ink-secondary">
             本月会议数据尚未导入，{" "}
-            <Link href="/meetings" className="text-slate-900 underline">
+            <Link href="/meetings" className="font-semibold text-brand hover:underline">
               去导入
             </Link>
           </span>
@@ -99,27 +114,29 @@ export default function DashboardPage() {
       </div>
 
       <section>
-        <h2 className="mb-2 text-sm font-medium text-slate-600">最近 5 条记录</h2>
-        <div className="space-y-2">
+        <h2 className="mb-3 text-sm font-semibold text-ink-secondary">最近 5 条记录</h2>
+        <div className="space-y-2.5">
           {recent.length === 0 && (
-            <p className="text-sm text-slate-400">还没有记录，按 N 新建第一条。</p>
+            <div className="wl-card-panel px-5 py-10 text-center">
+              <div className="mb-2 flex justify-center text-ink-light">
+                <Icon name="records" size={36} strokeWidth={1.2} />
+              </div>
+              <p className="text-sm text-ink-light">还没有记录，按 N 或点击右上角新建</p>
+            </div>
           )}
           {recent.map((r) => (
             <div
               key={r.id}
-              className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm"
+              className="flex items-center justify-between rounded-panel border border-line bg-card px-4 py-3 shadow-soft transition-shadow hover:shadow-panel"
             >
               <div className="min-w-0">
-                <span className="font-mono text-xs text-slate-500">{r.display_id}</span>
-                <span className="ml-2 truncate">{r.project_name}</span>
+                <span className="font-mono text-xs text-ink-light">{r.display_id}</span>
+                <span className="ml-2 truncate font-medium">{r.project_name}</span>
               </div>
-              <div className="flex shrink-0 items-center gap-2 text-xs text-slate-500">
-                {r.highlight_level !== "一般" && (
-                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">
-                    {r.highlight_level}
-                  </span>
-                )}
-                <span>{r.status}</span>
+              <div className="flex shrink-0 items-center gap-2 text-xs">
+                {r.highlight_level === "核心成果" && <span className="wl-badge-rose">核心成果</span>}
+                {r.highlight_level === "重点" && <span className="wl-badge-amber">重点</span>}
+                <StatusPill status={r.status} />
               </div>
             </div>
           ))}
@@ -129,11 +146,25 @@ export default function DashboardPage() {
   );
 }
 
+function StatusPill({ status }: { status: string }) {
+  const map: Record<string, string> = {
+    已完成: "wl-badge-success",
+    推进中: "wl-badge-brand",
+    待审核: "wl-badge-warning",
+    暂停: "wl-badge-neutral",
+    取消: "wl-badge-danger",
+    未开始: "wl-badge-neutral",
+  };
+  return <span className={map[status] ?? "wl-badge-neutral"}>{status}</span>;
+}
+
 function Card({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="text-sm text-slate-500">{label}</div>
-      <div className="mt-1 text-2xl font-semibold">{value ?? <span className="text-slate-300">–</span>}</div>
+    <div className="wl-card p-4">
+      <div className="text-[13px] text-ink-secondary">{label}</div>
+      <div className="mt-1.5 text-[26px] font-bold leading-none tracking-[-0.5px]">
+        {value ?? <span className="text-black/15">–</span>}
+      </div>
     </div>
   );
 }

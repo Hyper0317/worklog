@@ -114,7 +114,7 @@ export function WorkDialogProvider({ children }: { children: React.ReactNode }) 
         }}
       />
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">
+        <div className="pointer-events-none fixed left-1/2 top-[18vh] z-[100] max-w-[90vw] truncate rounded-full bg-black/75 px-6 py-3 text-sm font-medium text-white shadow-float animate-toast-in">
           {toast}
         </div>
       )}

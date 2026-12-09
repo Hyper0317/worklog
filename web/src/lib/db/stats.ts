@@ -9,16 +9,18 @@ export type Stats = {
   highlight_core: number;
   meetings_count: number;
   meetings_minutes: number;
-  meetings_by_department: {
-    department: string;
+  meetings_by_l1: {
+    category: string;
     count: number;
     minutes: number;
     share: number;
   }[];
   core_per_10h: number | null;
-  by_workstream: {
-    code: string;
-    id_code: string;
+  by_category: {
+    l1_code: string | null;
+    l1_name: string | null;
+    l2_code: string | null;
+    l2_name: string;
     work_total: number;
     work_completed: number;
     highlight_key: number;

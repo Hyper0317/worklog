@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/photos/compress";
+import { Icon } from "@/components/Icon";
 
 type PhotoRow = {
   id: string;
@@ -99,30 +100,32 @@ export default function PhotoSection({ recordId }: { recordId: string }) {
   }
 
   return (
-    <div className="border-t border-slate-100 pt-4">
-      <div className="text-xs text-slate-400">现场照片（最多 3 张，自动压缩为 WebP）</div>
-      <div className="mt-2 flex flex-wrap gap-2">
+    <div className="pt-2">
+      <div className="text-xs font-semibold text-ink-secondary">现场照片（最多 3 张，自动压缩 WebP）</div>
+      <div className="mt-2 flex flex-wrap gap-2.5">
         {photos.map((p) => (
           <div key={p.id} className="group relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.url} alt={p.caption ?? "工作照片"} className="h-20 w-20 rounded-lg border border-slate-200 object-cover" />
+            <img src={p.url} alt={p.caption ?? "工作照片"} className="h-20 w-20 rounded-panel border border-line object-cover" />
             <button
               onClick={() => remove(p.storage_path, p.id)}
-              className="absolute right-0 top-0 rounded-bl bg-black/60 px-1 text-xs text-white"
+              className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-danger text-white shadow-soft"
+              aria-label="删除照片"
             >
-              删
+              <Icon name="close" size={11} />
             </button>
           </div>
         ))}
         {photos.length < 3 && (
-          <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-lg border border-dashed border-slate-300 text-center text-xs text-slate-400">
-            {busy ? "处理中…" : "添加照片"}
+          <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-panel border-2 border-dashed border-line text-ink-light transition-colors hover:border-brand hover:bg-brand-50">
+            <Icon name="image" size={20} />
+            <span className="text-[11px]">{busy ? "处理中…" : "照片"}</span>
             <input type="file" accept="image/*" className="hidden" onChange={onPick} disabled={busy} />
           </label>
         )}
       </div>
-      {notice && <p className="mt-1 text-xs text-emerald-700">{notice}</p>}
-      {error && <p className="mt-1 text-xs text-red-600">{translate(error)}</p>}
+      {notice && <p className="mt-1.5 text-xs text-success">{notice}</p>}
+      {error && <p className="mt-1 text-xs text-danger">{translate(error)}</p>}
     </div>
   );
 }

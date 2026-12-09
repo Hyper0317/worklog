@@ -1,13 +1,13 @@
 import Dexie, { type EntityTable } from "dexie";
 
 export type WorkDraftPayload = {
-  workstream_id: string;
+  category_l1: string;
+  category_l2: string;
   project_name: string;
   action_text: string;
   result_text: string;
   next_step: string;
   work_date: string;
-  work_type: string;
   my_role: string;
   status: string;
   highlight_level: string;

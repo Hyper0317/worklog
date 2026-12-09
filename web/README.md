@@ -6,34 +6,60 @@
 
 ```bash
 npm install
-cp .env.example .env.local   # 填入 NEXT_PUBLIC_SUPABASE_URL / ANON
-npm run dev                  # http://localhost:3000（dev 产物目录 .next-dev，与生产构建隔离）
+cp .env.example .env.local
+npm run dev
 ```
 
-## 脚本
+本地开发默认地址为 `http://localhost:3000/`。`NEXT_PUBLIC_BASE_PATH` 在本地保持为空。
 
-- `npm run build` / `npm start`：生产构建与运行
+## 静态构建与预览
+
+```bash
+npm run build
+npm start
+```
+
+`npm run build` 输出到 `out/`，`npm start` 使用 `scripts/serve-static.mjs` 服务静态文件。应用不再使用 `next start`。
+
+## 测试
+
 - `npm run typecheck`：严格类型检查
-- `npm test`：Vitest 单测（当前覆盖会议导入解析器，20 用例）
-- `npx playwright test`：端到端（首次需 `npx playwright install chromium`）
+- `npm test`：Vitest 单元测试
+- `npx playwright test`：Playwright E2E 测试
 
-## 环境变量
+## GitHub Pages 部署
 
-仅两个公开变量（浏览器 anon key，受 RLS 保护）。service role key 只允许出现在本地维护脚本，禁止进入仓库或站点环境变量。
+项目通过 `gh-pages` 静态分支发布到：
 
-## 部署（Netlify）
+```text
+https://hyper0317.github.io/worklog/
+```
 
-1. Netlify 中 Add new site → Import an existing project（或先把 `worklog/web` 推到 Git 仓库）。
-2. Build command `npm run build`，Publish directory `.next`——仓库已含 `netlify.toml` 与 Next runtime 插件，通常自动识别。
-3. Site settings → Environment variables 配置：
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-4. 部署后：
-   - 用 `worklog/probe-access.html` 在公司 WiFi 与手机流量复测真实域名可达性（验收第 16 条）。
-   - Supabase Dashboard → Authentication → URL Configuration 添加该站点 URL。
-5. xlsx 依赖以 `vendor/xlsx-0.20.3.tgz` 随仓库提供，无需访问外网安装。
+首次发布前在 `web/.env.local` 配置 `NEXT_PUBLIC_SUPABASE_URL` 和 `NEXT_PUBLIC_SUPABASE_ANON_KEY`。在项目根目录运行：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Publish-GitHubPages.ps1
+```
+
+脚本固定使用 `NEXT_PUBLIC_BASE_PATH=/worklog` 构建，写入 `.nojekyll`，并发布到 `gh-pages` 分支。GitHub Pages Source 使用 `gh-pages` 分支和 `/` 根目录。
+
+Supabase Dashboard 的 Authentication URL Configuration 需要加入：
+
+```text
+https://hyper0317.github.io/worklog/
+```
+
+## 安全约束
+
+- 只允许 `NEXT_PUBLIC_SUPABASE_URL` 和 anon key 进入静态构建。
+- service role key、真实登录密码和本地 `.env.local` 不得进入仓库。
+- 数据安全依赖 Supabase Auth 与 RLS，不能依赖前端登录页提供访问控制。
 
 ## 目录约定
 
-- `src/lib/db`：数据访问；`src/lib/domain`：枚举与日期；业务口径只存在数据库 RPC，前端不复制。
-- `src/lib/import`：会议解析纯函数；`src/lib/photos`：压缩；`src/lib/export`：ZIP 导出；`src/lib/drafts`：IndexedDB 草稿。
+- `src/lib/db`：数据访问
+- `src/lib/domain`：业务日期与枚举
+- `src/lib/import`：会议导入解析
+- `src/lib/photos`：照片压缩
+- `src/lib/export`：ZIP 导出
+- `src/lib/drafts`：IndexedDB 草稿

@@ -3,9 +3,16 @@
 import { useState } from "react";
 import { monthRange, quarterRange } from "@/lib/domain/dates";
 import { currentMonth } from "@/lib/domain/periods";
+import { Select } from "@/components/Select";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { buildExport, downloadBlob, type ExportRange } from "@/lib/export/buildExport";
 
 type Granularity = "month" | "quarter" | "year";
+const GRANULARITY_OPTIONS = [
+  { value: "month", label: "按月" },
+  { value: "quarter", label: "按季度" },
+  { value: "year", label: "按年" },
+] as const;
 
 export default function ExportPage() {
   const now = new Date();
@@ -50,52 +57,49 @@ export default function ExportPage() {
 
   return (
     <div className="max-w-xl space-y-5">
-      <h1 className="text-lg font-semibold">同步导出</h1>
-      <p className="text-sm text-slate-500">
+      <h1 className="text-[22px] font-bold tracking-[-0.4px]">同步导出</h1>
+      <p className="text-sm text-ink-secondary">
         导出 ZIP 数据包（snapshot/work-records/meetings/photos/README），可直接交给 Codex 生成周报、月度汇报或年度述职。
       </p>
 
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-sm">
-        <div className="flex gap-1">
-          {([
-            ["month", "按月"],
-            ["quarter", "按季度"],
-            ["year", "按年"],
-          ] as const).map(([k, l]) => (
-            <button
-              key={k}
-              onClick={() => setGran(k)}
-              className={`rounded-lg border px-3 py-1.5 ${gran === k ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300"}`}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
+      <div className="space-y-3 wl-card-panel p-5 text-sm">
+        <SegmentedControl
+          ariaLabel="导出周期"
+          size="sm"
+          value={gran}
+          options={GRANULARITY_OPTIONS}
+          onChange={setGran}
+          className="w-[220px]"
+        />
         <div className="flex flex-wrap items-center gap-2">
-          <select className="rounded-lg border border-slate-300 px-2 py-1.5" value={year} onChange={(e) => setYear(Number(e.target.value))}>
-            {[0, -1, -2].map((d) => {
-              const y = now.getFullYear() + d;
-              return <option key={y} value={y}>{y} 年</option>;
-            })}
-          </select>
+          <div className="w-28">
+            <Select size="sm" pill value={String(year)}
+              options={[0, -1, -2].map((d) => {
+                const y = now.getFullYear() + d;
+                return { value: String(y), label: `${y} 年` };
+              })}
+              onChange={(v) => setYear(Number(v))} />
+          </div>
           {gran === "quarter" && (
-            <select className="rounded-lg border border-slate-300 px-2 py-1.5" value={quarter} onChange={(e) => setQuarter(Number(e.target.value) as 1|2|3|4)}>
-              {[1, 2, 3, 4].map((q) => <option key={q} value={q}>Q{q}</option>)}
-            </select>
+            <div className="w-20">
+              <Select size="sm" pill value={String(quarter)}
+                options={[1, 2, 3, 4].map((q) => ({ value: String(q), label: `Q${q}` }))}
+                onChange={(v) => setQuarter(Number(v) as 1|2|3|4)} />
+            </div>
           )}
           {gran === "month" && (
-            <input type="month" className="rounded-lg border border-slate-300 px-2 py-1.5" value={month} onChange={(e) => setMonth(e.target.value)} />
+            <input type="month" className="rounded-panel border border-line bg-white px-2.5 py-2 text-sm outline-none focus:border-brand" value={month} onChange={(e) => setMonth(e.target.value)} />
           )}
         </div>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-danger">{error}</p>}
         <button
           onClick={doExport}
           disabled={busy}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white disabled:opacity-50"
+          className="wl-btn-primary wl-btn-sm disabled:opacity-50"
         >
           {busy ? "打包中…" : "导出 ZIP"}
         </button>
-        <p className="text-xs text-slate-400">导出失败时可改为分月导出。</p>
+        <p className="text-xs text-ink-light">导出失败时可改为分月导出。</p>
       </div>
     </div>
   );

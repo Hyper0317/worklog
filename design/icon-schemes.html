@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>WorkLog 图标方案</title>
+<style>
+  body { font-family: -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:#FAF9F6; color:#1D1D1F; margin:0; padding:40px; }
+  h1 { font-size:22px; }
+  .sub { color:#86868B; font-size:13px; margin-bottom:32px; }
+  .grid { display:grid; grid-template-columns:repeat(6,1fr); gap:0; border:1px solid rgba(0,0,0,.06); border-radius:20px; overflow:hidden; background:#FFFEFB; box-shadow:0 4px 16px rgba(0,0,0,.05); margin-bottom:28px; }
+  .cell { padding:26px 12px; text-align:center; border-right:1px solid rgba(0,0,0,.05); border-bottom:1px solid rgba(0,0,0,.05); }
+  .cell:nth-child(6n){ border-right:none; }
+  .cell .ico { display:flex; align-items:center; justify-content:center; height:44px; margin-bottom:10px; }
+  .cell .ico svg { width:26px; height:26px; }
+  .cell .name { font-size:12px; color:#86868B; }
+  .cell.active .ico svg { color:#007AFF; }
+  .cell.active .name { color:#007AFF; font-weight:600; }
+  .scheme-title { display:flex; align-items:center; gap:10px; font-size:15px; font-weight:700; margin:0 0 12px 4px; }
+  .tag { font-size:11px; font-weight:500; padding:3px 10px; border-radius:999px; background:#F0F7FF; color:#007AFF; }
+  .note { font-size:12px; color:#AEAEB2; font-weight:400; }
+</style>
+</head>
+<body>
+<h1>WorkLog 导航图标 · 3 套线性方案</h1>
+<p class="sub">均为 24×24 / 圆角线帽 / 1.8 描边；选中态品牌蓝。对应：工作台、工作记录、会议记录、统计、同步导出、设置。</p>
+<div id="app"></div>
+<script>
+const NAMES = ["工作台","工作记录","会议记录","统计","同步导出","设置"];
+
+// 每套 6 个图标的 inner SVG path（24 viewBox）
+const A = { // 方案一：Material Outlined（与雯小店 App 同款风格）
+  title:"方案一 · Material Outlined（与雯小店 App 同款）", tag:"推荐 · 与小店统一",
+  note:"小店 Android 用的正是这套：GridView / Inventory / CalendarMonth / BarChart / Archive / Settings",
+  icons:[
+   `<rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/>`,
+   `<path d="M5 4.5h11L20 8.5v11a0 0 0 0 1 0 0H5a1.6 1.6 0 0 1-1.6-1.6V6.1A1.6 1.6 0 0 1 5 4.5Z"/><path d="M16 4.5V9h4"/><path d="M8 13h8M8 16.5h6"/>`,
+   `<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v3M16 3v3"/><path d="M7.5 14h3M7.5 17h3M13.5 14h3M13.5 17h3"/>`,
+   `<path d="M4 20V4M4 20h16"/><rect x="7" y="12" width="3" height="5" rx="1"/><rect x="12" y="8" width="3" height="9" rx="1"/><path d="M7.5 12v-2M12.5 8V6"/>`,
+   `<rect x="4" y="4" width="16" height="5" rx="1.6"/><path d="M6 9v9.4A1.6 1.6 0 0 0 7.6 20h8.8a1.6 1.6 0 0 0 1.6-1.6V9M10 12.5h4M12 11v6"/>`,
+   `<circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.3 2H9.7l-.3 2.5a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.3 2.5h4.6l.3-2.5a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z"/>`
+  ]
+};
+
+const B = { // 方案二：SF Symbols 风（更细更圆润，与 iOS 网页更配）
+  title:"方案二 · SF Symbols 风（纤细圆润，苹果味更浓）", tag:"轻盈",
+  note:"1.6 细描边、更圆的拐角，适合当前暖白+大留白的网页",
+  icons:[
+   `<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10.5V20h11v-9.5"/><path d="M10 20v-5h4v5"/>`,
+   `<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 9.5h8M8 13h8M8 16.5h5"/>`,
+   `<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16"/><circle cx="8" cy="7.6" r=".5"/><path d="M8 14h3M8 17h3M13.5 14h2.5M13.5 17h2.5"/>`,
+   `<path d="M5 20h14"/><path d="M8 20v-7M12 20V7M16 20v-4"/>`,
+   `<path d="M12 3v11"/><path d="m8 10.5 4 4 4-4"/><rect x="4.5" y="16.5" width="15" height="4" rx="1.6"/>`,
+   `<circle cx="12" cy="12" r="2.8"/><path d="M12 4.5v2M12 17.5v2M4.5 12h2M17.5 12h2M6.7 6.7l1.4 1.4M15.9 15.9l1.4 1.4M17.3 6.7l-1.4 1.4M8.1 15.9l-1.4 1.4"/>`
+  ]
+};
+
+const C = { // 方案三：Lucide 风（几何感、专业，现代 SaaS 常见）
+  title:"方案三 · Lucide 风（几何利落，专业感）", tag:"现代",
+  note:"直线与圆结合、描边均匀，偏企业工具气质",
+  icons:[
+   `<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M17 13.5V17h3.5M21 13v7a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1Z"/>`,
+   `<path d="M14 3v5h5"/><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M8 13h8M8 17h5"/>`,
+   `<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v3M16 3v3"/><path d="M8.5 14.5h2M8.5 17.5h2M13.5 14.5h2M13.5 17.5h2"/>`,
+   `<path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-8"/>`,
+   `<path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/>`,
+   `<path d="M12.2 2.5 20 5.5v5.5c0 5-3.4 8.5-8 10.5-4.6-2-8-5.5-8-10.5V5.5l8.2-3Z"/><path d="m9 11.5 2 2 4-4"/>`
+  ]
+};
+
+function render(scheme){
+  const cells = NAMES.map((n,i)=>`
+    <div class="cell ${i===0?'active':''}">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${scheme.icons[i]}</svg></div>
+      <div class="name">${n}</div>
+    </div>`).join("");
+  return `<div class="scheme-title">${scheme.title}<span class="tag">${scheme.tag}</span></div>
+  <p class="note" style="margin:-4px 0 12px 4px">${scheme.note}</p>
+  <div class="grid">${cells}</div>`;
+}
+document.getElementById("app").innerHTML = [A,B,C].map(render).join("");
+</script>
+</body>
+</html>
