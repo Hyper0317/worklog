@@ -27,8 +27,16 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "Publish commit failed." }
 
   git remote add origin "https://github.com/Hyper0317/worklog.git"
-  git push origin gh-pages --force
-  if ($LASTEXITCODE -ne 0) { throw "Publishing to gh-pages failed." }
+  $pushed = $false
+  for ($attempt = 1; $attempt -le 3; $attempt++) {
+    git push origin gh-pages --force
+    if ($LASTEXITCODE -eq 0) {
+      $pushed = $true
+      break
+    }
+    if ($attempt -lt 3) { Start-Sleep -Seconds 3 }
+  }
+  if (-not $pushed) { throw "Publishing to gh-pages failed after 3 attempts." }
 
   Write-Host "Published: https://hyper0317.github.io/worklog/"
 } finally {

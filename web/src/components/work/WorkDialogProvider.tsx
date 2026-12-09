@@ -104,7 +104,6 @@ export function WorkDialogProvider({ children }: { children: React.ReactNode }) 
         onSaved={(info: SavedInfo) => {
           setToast(`已保存 ${info.display_id} · ${info.project_name}`);
           window.dispatchEvent(new Event("wl:data-changed"));
-          router.refresh();
         }}
         registerSaveHandler={(fn) => {
           saveRef.current = fn;
